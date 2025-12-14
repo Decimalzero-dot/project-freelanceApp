@@ -1,204 +1,174 @@
-{% load static %}
 <!DOCTYPE html>
 <html lang="en">
-  <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>{% block title %}Freelance_Flow{% endblock %}</title>
+<head>
+    <meta charset="UTF-8">
+    <title>{% block title %}FreelanceFlow{% endblock %}</title>
 
-    <link
-      href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css"
-      rel="stylesheet"
-    />
+    <!-- Bootstrap -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
 
-    <link
-      rel="stylesheet"
-      href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css"
-    />
-
+    <!-- Custom Base Styling -->
     <style>
-      body {
-        min-height: 100vh;
-        display: flex;
-        flex-direction: column;
-      }
-      .content {
-        flex: 1;
-      }
-      .navbar-brand {
-        font-weight: bold;
-        font-size: 1.5rem;
-      }
+        body {
+            background-color: #f4f6f9;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* Navbar */
+        .navbar {
+            background: linear-gradient(90deg, #111, #222);
+            padding: 0.8rem 1.5rem;
+        }
+
+        .navbar-brand {
+            font-weight: 700;
+            font-size: 1.3rem;
+            letter-spacing: 0.5px;
+        }
+
+        .nav-link {
+            color: #ddd !important;
+            margin-right: 0.5rem;
+            font-weight: 500;
+        }
+
+        .nav-link:hover {
+            color: #fff !important;
+        }
+
+        .user-badge {
+            background-color: #0d6efd;
+            padding: 4px 10px;
+            border-radius: 20px;
+            font-size: 0.85rem;
+        }
+
+        /* Main Content */
+        .main-container {
+            flex: 1;
+            padding-top: 30px;
+            padding-bottom: 40px;
+        }
+
+        /* Footer */
+        footer {
+            background-color: #fff;
+            border-top: 1px solid #ddd;
+        }
     </style>
+
     {% block extra_css %}{% endblock %}
-  </head>
-  <body>
-    {% if messages %}
-    <div class="container mt-3">
-        {% for message in messages %}
-        <div class="alert alert-{{ message.tags }} alert-dismissible fade show" role="alert">
-            {{ message }}
-            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
-        </div>
-        {% endfor %}
-    </div>
-    {% endif %}
+</head>
+<body>
 
-    <nav class="navbar navbar-expand-lg navbar-dark bg-dark">
-      <div class="container">
-        <a class="navbar-brand" href="{% url 'homepage' %}">
-          <i class="fas fa-file-invoice-dollar"></i> Freelance
-        </a>
+<!-- NAVBAR -->
+<nav class="navbar navbar-expand-lg navbar-dark">
+    <a class="navbar-brand" href="/">FreelanceFlow</a>
 
-        <button
-          class="navbar-toggler"
-          type="button"
-          data-bs-toggle="collapse"
-          data-bs-target="#navbarNav"
-        >
-          <span class="navbar-toggler-icon"></span>
-        </button>
+    <button class="navbar-toggler" type="button" data-bs-toggle="collapse"
+            data-bs-target="#mainNavbar">
+        <span class="navbar-toggler-icon"></span>
+    </button>
 
-        <div class="collapse navbar-collapse" id="navbarNav">
-          <ul class="navbar-nav me-auto">
-            {% if user.is_authenticated %}
-            <li class="nav-item">
-              <a
-                class="nav-link"
-                href="{% url 'accounts:login_success_redirect' %}"
-              >
-                <i class="fas fa-home"></i> Home
-              </a>
-            </li>
+    <div class="collapse navbar-collapse" id="mainNavbar">
 
-            {% if user.is_client %}
-            <li class="nav-item">
-              <a class="nav-link" href="{% url 'clients:freelancer_list' %}">
-                <i class="fas fa-search"></i> Find Talent
-              </a>
-            </li>
-            <li class="nav-item">
-              <a class="nav-link" href="{% url 'tasks:client_task_list' %}">
-                <i class="fas fa-tasks"></i> My Tasks
-              </a>
-            </li>
-            <li class="nav-item">
-                <a class="nav-link btn btn-sm btn-info text-white me-2" href="{% url 'tasks:task_create' %}">
-                <i class="fas fa-plus"></i> Post Task
-              </a>
-            </li>
-            <li class="nav-item">
-              <a class="nav-link" href="#">
-                <i class="fas fa-money-bill-wave"></i> Payments
-              </a>
-            </li>
+        {% if user.is_authenticated %}
 
-            {% elif user.is_freelancer %}
-            <li class="nav-item">
-                <a class="nav-link" href="{% url 'tasks:available_tasks_list' %}">
-                <i class="fas fa-briefcase"></i> Available Jobs
-              </a>
-            </li>
-            <li class="nav-item">
-              <a class="nav-link" href="{% url 'freelancers:balance' %}">
-                <i class="fas fa-wallet"></i> My Balance
-              </a>
-            </li>
-            <li class="nav-item">
-                <a class="nav-link" href="{% url 'freelancers:profile_update' %}">
-                    <i class="fas fa-user-edit"></i> Profile Update
-                </a>
-            </li>
+        <ul class="navbar-nav me-auto mb-2 mb-lg-0">
+
+            <!-- CLIENT NAV -->
+            {% if user.user_type == 'client' %}
+                <li class="nav-item">
+                    <a class="nav-link" href="{% url 'dashboard:client' %}">Dashboard</a>
+                </li>
+
+                <li class="nav-item">
+                    <a class="nav-link" href="{% url 'market:create_task' %}">Create Task</a>
+                </li>
+
+                <li class="nav-item">
+                    <a class="nav-link" href="{% url 'market:client_tasks' %}">My Tasks</a>
+                </li>
+
+                <li class="nav-item">
+                    <a class="nav-link" href="#">Payments</a>
+                </li>
             {% endif %}
 
-            {% endif %}
-          </ul>
-
-          <ul class="navbar-nav">
-            {% if user.is_authenticated %}
-            <li class="nav-item dropdown">
-              <a
-                class="nav-link dropdown-toggle"
-                href="#"
-                id="navbarDropdown"
-                role="button"
-                data-bs-toggle="dropdown"
-              >
-                <i class="fas fa-user"></i> {{ user.username }}
-              </a>
-
-              <ul class="dropdown-menu">
-                <li>
-                  <a class="dropdown-item" href="{% if user.is_client %}{% url 'clients:dashboard' %}{% else %}{% url 'freelancers:dashboard' %}{% endif %}"
-                    >Dashboard</a
-                  >
+            <!-- FREELANCER NAV -->
+            {% if user.user_type == 'freelancer' %}
+                <li class="nav-item">
+                    <a class="nav-link" href="{% url 'dashboard:freelancer' %}">Dashboard</a>
                 </li>
-                {% if user.is_staff %}
-                <li><hr class="dropdown-divider" /></li>
-                <li>
-                  <a class="dropdown-item" href="{% url 'admin:index' %}"
-                    >Admin Panel</a
-                  >
-                </li>
-                {% endif %}
 
-                <li><hr class="dropdown-divider" /></li>
-
-                <li>
-                  <a class="dropdown-item" href="{% url 'accounts:logout' %}"
-                    >Logout</a
-                  >
+                <li class="nav-item">
+                    <a class="nav-link" href="{% url 'market:browse_tasks' %}">Task List</a>
                 </li>
-                <li>
-                  <form method="post" action="{% url 'accounts:logout' %}" style="display: inline;">
-                  {% csrf_token %}
-                    <button type="submit" class="dropdown-item" style="width: 100%; text-align: left; border: none; background: none;">
-                    <i class="fas fa-sign-out-alt me-2"></i> Logout
-                    </button>
-                  </form>
+
+                <li class="nav-item">
+                    <a class="nav-link" href="#">Awarded Tasks</a>
                 </li>
                 
-              </ul>
-            </li>
-            {% else %}
-            <li class="nav-item">
-              <a class="nav-link" href="{% url 'accounts:login' %}">Login</a>
-            </li>
+                <li class="nav-item">
+    <a class="nav-link" href="{% url 'payments:payment_history' %}">
+        Payments
+    </a>
+</li>
+                 
+                <li class="nav-item">
+    <a class="nav-link" href="{% url 'payments:payment_history' %}">
+        Earnings
+    </a>
+</li>
 
-            <li class="nav-item">
-              <a class="nav-link" href="{% url 'accounts:register' %}"
-                >Register</a
-              >
-            </li>
+
+                <li class="nav-item">
+                    <a class="nav-link" href="#">My Profile</a>
+                </li>
             {% endif %}
-          </ul>
+        </ul>
+
+        <!-- USER INFO -->
+        <div class="d-flex align-items-center gap-3">
+            <span class="text-light user-badge">
+                {{ user.username|upper }}
+            </span>
+            <a href="{% url 'accounts:logout' %}" class="btn btn-outline-light btn-sm">
+                Logout
+            </a>
         </div>
-      </div>
-    </nav>
-    
-    
-    {# ------------------------------------------------------------- #}
-    {# NEW: The critical block that allows login/register to override the container #}
-    {% block content_container %}
-    <main class="content container mt-4">
-        {% block content %}
-        {# Default page content will go here if content_container is not overridden #}
-        {% endblock content %}
-    </main>
-    {% endblock content_container %}
-    {# ------------------------------------------------------------- #}
 
-
-    <footer class="footer mt-auto py-3 bg-light">
-        <div class="container text-center">
-            <span class="text-muted">© {% now "Y" %} Freelance. All rights reserved.</span>
+        {% else %}
+        <!-- NOT LOGGED IN -->
+        <div class="ms-auto">
+            <a href="{% url 'accounts:login' %}" class="btn btn-outline-light btn-sm me-2">Login</a>
+            <a href="{% url 'accounts:register' %}" class="btn btn-primary btn-sm">Register</a>
         </div>
-    </footer>
+        {% endif %}
 
+    </div>
+</nav>
 
-    <script
-      src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"
-    ></script>
-    {% block extra_js %}{% endblock %}
-  </body>
+<!-- MAIN CONTENT -->
+{% block content_container %}
+<div class="container main-container">
+    {% block content %}{% endblock %}
+</div>
+{% endblock %}
+
+<!-- FOOTER -->
+<footer class="py-3 mt-auto">
+    <div class="container text-center">
+        <span class="text-muted">
+            © {% now "Y" %} FreelanceFlow · Built for Freelancers
+        </span>
+    </div>
+</footer>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+
+{% block extra_js %}{% endblock %}
+</body>
 </html>

@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block content %}
+
+<h2>Invoice</h2>
+
+<p><strong>Invoice Number:</strong> {{ invoice.invoice_number }}</p>
+<p><strong>Task:</strong> {{ invoice.task.title }}</p>
+<p><strong>Amount:</strong> KES {{ invoice.task.budget }}</p>
+<p><strong>Date:</strong> {{ invoice.issued_at }}</p>
+
+<hr>
+<p>Thank you for your business.</p>
+
+{% endblock %}

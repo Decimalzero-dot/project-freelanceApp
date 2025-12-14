@@ -1,0 +1,51 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Profile: {{ profile.user.username }}{% endblock %}
+
+{% block content %}
+<div class="container mt-5">
+    <div class="card shadow-lg">
+        <div class="card-header bg-dark text-white d-flex justify-content-between align-items-center">
+            <h1 class="mb-0">{{ profile.user.username }}'s Profile</h1>
+            <a href="{% url 'profile_update' %}" class="btn btn-warning btn-sm">
+                <i class="fas fa-edit"></i> Edit Profile
+            </a>
+        </div>
+        <div class="card-body">
+            <h4 class="text-primary">{{ profile.get_full_name }}</h4>
+            <hr>
+
+            <div class="row mb-4">
+                <div class="col-md-4">
+                    <strong>Tier:</strong> <span class="badge bg-{{ profile.tier|lower }}">{{ profile.tier }}</span>
+                </div>
+                <div class="col-md-4">
+                    <strong>M-Pesa Number:</strong> {{ profile.mpesa_phone_number|default:"Not set" }}
+                </div>
+                <div class="col-md-4">
+                    <strong>Email:</strong> {{ profile.user.email }}
+                </div>
+            </div>
+
+            <h5 class="mt-4">About Me:</h5>
+            <p>{{ profile.bio|default:"No professional summary provided yet." }}</p>
+
+            <h5 class="mt-4">Skills:</h5>
+            <div>
+                {% for skill in profile.skills.all %}
+                    <span class="badge bg-info text-dark me-2">{{ skill.name }}</span>
+                {% empty %}
+                    <p>No skills listed.</p>
+                {% endfor %}
+            </div>
+
+            {% if profile.portfolio_link %}
+            <h5 class="mt-4">Portfolio:</h5>
+            <p><a href="{{ profile.portfolio_link }}" target="_blank">{{ profile.portfolio_link }}</a></p>
+            {% endif %}
+
+        </div>
+    </div>
+</div>
+{% endblock %}

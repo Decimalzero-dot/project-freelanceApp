@@ -1,20 +1,27 @@
-# FREELANCE/urls.py - The final, correct version
+"""
+URL configuration for FREELANCE project.
 
+The `urlpatterns` list routes URLs to views. For more information please see:
+    https://docs.djangoproject.com/en/6.0/topics/http/urls/
+Examples:
+Function views
+    1. Add an import:  from my_app import views
+    2. Add a URL to urlpatterns:  path('', views.home, name='home')
+Class-based views
+    1. Add an import:  from other_app.views import Home
+    2. Add a URL to urlpatterns:  path('', Home.as_view(), name='home')
+Including another URLconf
+    1. Import the include() function: from django.urls import include, path
+    2. Add a URL to urlpatterns:  path('blog/', include('blog.urls'))
+"""
 from django.contrib import admin
 from django.urls import path, include
-from accounts import views as accounts_views # Import module to access views like welcome_view
 
 urlpatterns = [
     path('admin/', admin.site.urls),
-    
-    # ROOT PATH: Directs unauthorized users to the welcome landing page.
-    # The view handles redirecting authenticated users to their respective dashboards.
-    path('', accounts_views.welcome_view, name='homepage'), 
-    
-    # App URLs
-    path('accounts/', include(('accounts.urls', 'accounts'), namespace='accounts')),
-    path('clients/', include(('clients.urls', 'clients'), namespace='clients')),
-    path('freelancers/', include(('freelancers.urls', 'freelancers'), namespace='freelancers')),
-    path('tasks/', include(('tasks.urls', 'tasks'), namespace='tasks')),
-    path('invoices/', include('invoices.urls', namespace='invoices')),
+    path('', include('core.urls')),
+    path('accounts/', include('accounts.urls')),
+    path('dashboard/', include('dashboard.urls')),
+    path('market/', include('market.urls')),
+    path('payments/', include('payments.urls', namespace='payments')),
 ]

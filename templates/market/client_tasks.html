@@ -1,0 +1,91 @@
+{% extends "base.html" %} 
+{% block title %}Manage Posted Tasks{% endblock %}
+
+{% block content %}
+<div class="container mt-4">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h2>Manage Your Posted Tasks</h2>
+        <a href="{% url 'market:create_task' %}" class="btn btn-primary">
+            <i class="fas fa-plus"></i> Post New Task
+        </a>
+    </div>
+    
+    {% if messages %}
+        {% for message in messages %}
+            <div class="alert alert-{{ message.tags }} alert-dismissible fade show" role="alert">
+                {{ message }}
+                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+            </div>
+        {% endfor %}
+    {% endif %}
+
+    {% if not tasks %}
+        <div class="alert alert-info">You have no tasks posted yet. Get started by posting one!</div>
+    {% endif %}
+
+    {% for task in tasks %}
+    <div class="card mb-4 shadow-sm">
+        <div class="card-header bg-light d-flex justify-content-between align-items-center">
+            <div>
+                <h4 class="mb-0 text-primary">{{ task.title }}</h4>
+                <p class="mb-0 small text-muted">Posted: {{ task.created_at|date:"M d, Y" }} | Budget: **Ksh {{ task.budget|floatformat:2 }}**</p>
+            </div>
+            <span class="badge bg-{{ task.status|lower|yesno:'success,warning' }} text-uppercase">{{ task.status }}</span>
+        </div>
+
+        <div class="card-body">
+            
+            {% if task.status == 'OPEN' %}
+                <h5 class="card-title mb-3">Bids Received ({{ task.bids.count }})</h5>
+                
+                <ul class="list-group list-group-flush mb-3">
+                    {% for bid in task.bids.all %}
+                        <li class="list-group-item d-flex justify-content-between align-items-center">
+                            <div>
+                                **{{ bid.freelancer.username }}** — Bid: **Ksh {{ bid.amount|floatformat:2 }}**
+                                <p class="mb-0 small text-muted mt-1">{{ bid.message|linebreaksbr }}</p>
+                            </div>
+                            <form method="post" action="{% url 'market:award_freelancer' bid.id %}">
+                                {% csrf_token %}
+                                <button type="submit" class="btn btn-sm btn-success">
+                                    <i class="fas fa-trophy"></i> Award Task
+                                </button>
+                            </form>
+                        </li>
+                    {% empty %}
+                        <li class="list-group-item text-muted">No bids have been submitted for this task yet.</li>
+                    {% endfor %}
+                </ul>
+
+            {% elif task.status == 'AWARDED' %}
+                
+                <div class="alert alert-warning">
+                    <h5 class="alert-heading">Awarded to: **{{ task.freelancer.username }}**</h5>
+                    <p>Contact your freelancer to proceed. Payment is due upon completion.</p>
+
+                    <form method="post" action="#"> 
+                        {% csrf_token %}
+                        <div class="input-group mt-3">
+                            <input type="text" name="phone_number" class="form-control" placeholder="2547XXXXXXXX" required disabled>
+                            <button type="submit" class="btn btn-warning" disabled>
+                                Pay Freelancer (WIP)
+                            </button>
+                        </div>
+                        <small class="text-danger">The payments module is not yet active.</small>
+                    </form>
+                </div>
+                
+            {% elif task.status == 'COMPLETED' %}
+                <div class="alert alert-success">
+                    Task is marked as complete. Please process the final payment.
+                </div>
+            {% endif %}
+            
+            <a href="{% url 'market:edit_task' task.pk %}" class="btn btn-sm btn-outline-secondary mt-3">Edit Details</a>
+            <a href="{% url 'market:delete_task' task.pk %}" class="btn btn-sm btn-outline-danger mt-3">Delete Task</a>
+            
+        </div>
+    </div>
+    {% endfor %}
+</div>
+{% endblock %}

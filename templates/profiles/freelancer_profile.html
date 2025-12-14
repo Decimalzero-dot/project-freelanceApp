@@ -1,0 +1,10 @@
+{% extends "base.html" %}
+{% block content %}
+
+<h2>My Profile</h2>
+
+<p><strong>Skills:</strong> {{ profile.skills }}</p>
+<p><strong>Bio:</strong> {{ profile.bio }}</p>
+<p><strong>Rate:</strong> KES {{ profile.hourly_rate }}/hr</p>
+
+{% endblock %}

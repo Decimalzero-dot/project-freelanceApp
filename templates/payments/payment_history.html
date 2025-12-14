@@ -1,0 +1,37 @@
+{% extends 'base.html' %}
+{% block title %}Payment History{% endblock %}
+
+{% block content %}
+<h3 class="mb-4">Payment History</h3>
+
+{% if transactions %}
+<table class="table table-striped">
+    <thead>
+        <tr>
+            <th>Task</th>
+            <th>Amount (KES)</th>
+            <th>Phone</th>
+            <th>Status</th>
+            <th>Receipt</th>
+            <th>Date</th>
+        </tr>
+    </thead>
+    <tbody>
+        {% for tx in transactions %}
+        <tr>
+            <td>{{ tx.task.title }}</td>
+            <td>{{ tx.amount }}</td>
+            <td>{{ tx.phone_number }}</td>
+            <td>
+                <span class="badge bg-success">{{ tx.status }}</span>
+            </td>
+            <td>{{ tx.mpesa_receipt_number|default:"—" }}</td>
+            <td>{{ tx.date_created|date:"d M Y H:i" }}</td>
+        </tr>
+        {% endfor %}
+    </tbody>
+</table>
+{% else %}
+<p>No payments yet.</p>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% block content %}
+
+<h3>Waiting for Payment Confirmation...</h3>
+<p>Please complete the STK push on your phone.</p>
+
+<script>
+    setInterval(() => {
+        fetch("{% url 'payments:check_status' transaction.checkout_request_id %}")
+        .then(res => res.json())
+        .then(data => {
+            if (data.redirect_url) {
+                window.location.href = data.redirect_url;
+            }
+        });
+    }, 3000);
+</script>
+
+{% endblock %}

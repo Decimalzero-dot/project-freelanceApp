@@ -5,3 +5,5 @@ django-countries
 python-decouple
 cloudinary 
 dotenv
+pillow
+django-widget_tweaks

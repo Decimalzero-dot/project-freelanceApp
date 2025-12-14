@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% block content %}
+
+<h2>Freelancer Dashboard</h2>
+
+<a href="{% url 'market:browse_tasks' %}" class="btn btn-outline-primary mb-3">
+    Browse Tasks
+</a>
+
+<h4>Assigned Tasks</h4>
+
+<table class="table table-bordered">
+    <tr>
+        <th>Task</th>
+        <th>Status</th>
+        <th>Payment</th>
+    </tr>
+
+    {% for task in tasks %}
+    <tr>
+        <td>{{ task.title }}</td>
+        <td>{{ task.status }}</td>
+        <td>
+            {% if task.status == 'PAID' %}
+                <span class="text-success">Paid</span>
+            {% else %}
+                Pending
+            {% endif %}
+        </td>
+    </tr>
+    {% empty %}
+    <tr><td colspan="3">No tasks yet.</td></tr>
+    {% endfor %}
+</table>
+
+{% endblock %}

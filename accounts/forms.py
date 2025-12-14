@@ -1,36 +1,60 @@
 from django import forms
-from django.contrib.auth.forms import UserCreationForm
-from .models import User, USER_TYPE_CHOICES
+from django.contrib.auth.forms import UserCreationForm, AuthenticationForm, PasswordResetForm 
+from .models import User
 
-class UserRegistrationForm(UserCreationForm):
-    """
-    A custom form for creating a new user, including the user_type field.
-    """
-    # Override the email field to make it required
-    email = forms.EmailField(required=True)
-    
-    # Add the user_type field from the custom User model
-    # We use a RadioSelect to make it clear and easy for the user to pick a role.
-    user_type = forms.ChoiceField(
-        choices=USER_TYPE_CHOICES,
-        widget=forms.RadioSelect,
-        initial=1, # Default choice is CLIENT
-        label="I am registering as a:"
-    )
-
-    class Meta(UserCreationForm.Meta):
-        # Tell the form to use your custom User model
+class UserRegisterForm(UserCreationForm):
+    class Meta:
         model = User
-        # Include all inherited fields plus the custom ones
-        fields = UserCreationForm.Meta.fields + ('email', 'user_type',)
+        fields = ('username', 'email', 'user_type', 'password1', 'password2')
+
+
+
+
+
+# registration form 
+class UserRegistrationForm(UserCreationForm):
+    email = forms.EmailField(required=True, widget=forms.EmailInput(attrs= { 'class':'form-control',
+                                                                      'placeholder':'Email'}))
+    user_type = forms.ChoiceField(choices=User.USER_TYPE_CHOICES, widget=forms.Select(attrs={
+        'class' : 'form-control'
+    }))
+    
+    class Meta:
+        model = User 
+        fields = ('username', 'email', 'user_type', 'password1', 'password2') 
+        widgets = {
+            'username' : forms.TextInput(attrs={
+                'class': 'form-control',
+                'placeholder' : 'Username'
+            })
+        }
         
-    def save(self, commit=True):
-        """
-        Saves the new user object with the correct user_type.
-        """
-        user = super().save(commit=False)
-        # Manually set the user_type based on form input
-        user.user_type = self.cleaned_data["user_type"]
-        if commit:
-            user.save()
-        return user
+    # passwords
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields['password1'].widget.attrs.update({'class' : 'form-control', 'placeholder' : 'password'})
+        self.fields['password2'].widget.attrs.update({'class':'form-control', 'placeholder': 'Confirm Password'})
+        
+#  login form
+class UserLoginForm(AuthenticationForm):
+    username = forms.CharField(widget=forms.TextInput(attrs={
+        'class':'form-control',
+        'placeholder' : 'username'
+    }))
+
+    password = forms.CharField(widget=forms.PasswordInput(attrs={
+        'class' : 'form-control',
+        'placeholder' : 'password'
+    }))
+
+# profile form : update on accounts profile
+class UserProfileForm(forms.ModelForm):
+    class Meta:
+        model = User
+        fields = ('username','email','bio','profile_image')
+        widgets = {
+            'username' : forms.TextInput(attrs={'class' : 'form-control'}),
+            'email' :forms.TextInput(attrs={'class' : 'form-control'}),
+            'bio' :forms.Textarea(attrs={'class' : 'form-control', 'rows' : 3})
+    }
+            

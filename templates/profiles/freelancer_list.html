@@ -1,0 +1,47 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Browse Freelancers{% endblock %}
+
+{% block content %}
+<div class="container mt-5">
+    <h2>Available Freelancers ({{ freelancers.count }} Total)</h2>
+    <p class="text-muted">Find the perfect professional for your task.</p>
+    <hr>
+    
+    <div class="row">
+        {% for profile in freelancers %}
+        <div class="col-md-4 mb-4">
+            <div class="card shadow-sm h-100">
+                <div class="card-body">
+                    <h5 class="card-title">{{ profile.user.username }}</h5>
+                    <h6 class="card-subtitle mb-2 text-muted">Tier: <span class="badge bg-secondary">{{ profile.tier }}</span></h6>
+                    
+                    <p class="card-text text-truncate">{{ profile.bio|default:"No bio available." }}</p>
+
+                    <div class="mb-3">
+                        {% for skill in profile.skills.all|slice:":3" %}
+                            <span class="badge bg-success me-1">{{ skill.name }}</span>
+                        {% endfor %}
+                        {% if profile.skills.count > 3 %}
+                            <span class="badge bg-secondary">+{{ profile.skills.count|add:"-3" }} more</span>
+                        {% endif %}
+                    </div>
+
+                    <a href="{% url 'freelancer_view' pk=profile.pk %}" class="btn btn-sm btn-primary">View Profile</a>
+                </div>
+            </div>
+        </div>
+        {% empty %}
+        <div class="col-12">
+            <p class="alert alert-info">No freelancers have created profiles yet.</p>
+        </div>
+        {% endfor %}
+    </div>
+
+    {% if is_paginated %}
+        {# Include pagination HTML here #}
+    {% endif %}
+
+</div>
+{% endblock %}

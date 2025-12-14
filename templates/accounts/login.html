@@ -2,7 +2,7 @@
 {% load static %}
 {% load widget_tweaks %}
 
-{% block title %}Login - FREELANCE{% endblock %}
+{% block title %}Login - Freelance_Flow{% endblock %}
 
 {% block extra_css %}
 <style>
@@ -101,7 +101,7 @@
 </style>
 {% endblock extra_css %}
 
-{# CRITICAL: Must override the block defined in base.html #}
+{# CRITICAL FIX: Overriding the outer block to remove base.html's container div #}
 {% block content_container %} 
 <div class="container-fluid p-0">
  <div class="login-page-container">

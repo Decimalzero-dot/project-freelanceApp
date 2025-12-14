@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% block content %}
+
+<h2>Available Tasks</h2>
+
+<table class="table table-hover">
+    <tr>
+        <th>Title</th>
+        <th>Budget</th>
+        <th>Action</th>
+    </tr>
+
+    {% for task in tasks %}
+    <tr>
+        <td>{{ task.title }}</td>
+        <td>KES {{ task.budget }}</td>
+        <td>
+            <form method="post" action="{% url 'market:place_bid' task.id %}">
+                {% csrf_token %}
+                <input type="number" name="amount" placeholder="Bid amount" class="form-control mb-1" required>
+                <textarea name="message" class="form-control mb-1" placeholder="Message"></textarea>
+                <button class="btn btn-sm btn-primary">Bid</button>
+            </form>
+        </td>
+    </tr>
+    {% endfor %}
+</table>
+
+{% endblock %}

@@ -1,0 +1,30 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Payment Cancelled{% endblock %}
+
+{% block content %}
+<div class="container mt-5">
+    <div class="row justify-content-center">
+        <div class="col-md-7 text-center">
+            <div class="card shadow-lg border-warning">
+                <div class="card-body p-5">
+                    <i class="fas fa-exclamation-triangle text-warning mb-4" style="font-size: 5rem;"></i>
+                    <h1 class="card-title text-warning mb-3">Transaction Cancelled</h1>
+                    <p class="lead">
+                        The M-Pesa transaction was cancelled by the user.
+                    </p>
+                    
+                    <div class="alert alert-warning mt-4">
+                        The funds were not transferred. You can attempt the payment again when you are ready.
+                    </div>
+
+                    <a href="{% url 'client_task_list' %}" class="btn btn-warning btn-lg mt-3">
+                        <i class="fas fa-home"></i> Back to Tasks
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

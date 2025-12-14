@@ -1,0 +1,150 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Task: {{ task.title }}{% endblock %}
+
+{% block content %}
+<div class="container mt-5">
+    <div class="row">
+        
+        <div class="col-md-8">
+            <div class="card shadow-lg mb-4">
+                <div class="card-header bg-light d-flex justify-content-between align-items-center">
+                    <h1 class="mb-0 text-primary">{{ task.title }}</h1>
+                    <span class="badge bg-{{ task.status|lower }}">{{ task.get_status_display }}</span>
+                </div>
+                <div class="card-body">
+                    
+                    <div class="mb-3">
+                        <p><strong>Client:</strong> {{ task.client.username }}</p>
+                        <p><strong>Budget:</strong> <span class="text-success fw-bold">Ksh {{ task.budget|floatformat:2 }}</span></p>
+                        <p><strong>Posted:</strong> {{ task.created_at|date:"F d, Y" }}</p>
+                    </div>
+
+                    <hr>
+                    
+                    <h5>Task Description</h5>
+                    <p>{{ task.description }}</p>
+
+                    {% if is_owner %}
+                        <div class="mt-4 p-3 bg-light border rounded">
+                            <h6>Owner Actions:</h6>
+                            <a href="{% url 'task_update' pk=task.pk %}" class="btn btn-sm btn-outline-primary">Edit Task</a>
+                            <a href="{% url 'task_delete' pk=task.pk %}" class="btn btn-sm btn-outline-danger">Delete Task</a>
+                            {% if task.status == 'AWARDED' and task.awarded_to %}
+                                <button class="btn btn-success btn-sm ms-3" data-bs-toggle="modal" data-bs-target="#paymentModal">
+                                    Pay Freelancer (Ksh {{ task.budget|floatformat:2 }})
+                                </button>
+                            {% endif %}
+                        </div>
+                    {% endif %}
+                </div>
+            </div>
+
+            {% if is_owner %}
+                <div class="card shadow mb-4">
+                    <div class="card-header bg-info text-white">
+                        <h5 class="mb-0">Bids Received ({{ bids.count }})</h5>
+                    </div>
+                    <ul class="list-group list-group-flush">
+                        {% for bid in bids %}
+                        <li class="list-group-item d-flex justify-content-between align-items-center">
+                            <div>
+                                <strong>{{ bid.freelancer.username }}</strong> bid: 
+                                <span class="text-danger fw-bold">Ksh {{ bid.bid_amount|floatformat:2 }}</span>
+                                <p class="mb-0 text-muted small">{{ bid.proposal|truncatechars:100 }}</p>
+                            </div>
+                            {% if task.status == 'OPEN' %}
+                                <a href="{% url 'task_award' task_pk=task.pk freelancer_pk=bid.freelancer.pk %}" 
+                                   class="btn btn-sm btn-success">Award Task</a>
+                            {% elif task.awarded_to == bid.freelancer %}
+                                <span class="badge bg-success">AWARDED</span>
+                            {% endif %}
+                        </li>
+                        {% empty %}
+                        <li class="list-group-item text-center text-muted">No bids submitted yet.</li>
+                        {% endfor %}
+                    </ul>
+                </div>
+            {% else %}
+                {% if task.status == 'OPEN' and user.is_authenticated and has_bid %}
+                    <div class="alert alert-success">You have already submitted a bid for this task.</div>
+                {% elif task.status == 'OPEN' and user.is_authenticated and not has_bid %}
+                    <div class="card shadow mb-4">
+                        <div class="card-header bg-primary text-white">
+                            <h5 class="mb-0">Submit Your Bid</h5>
+                        </div>
+                        <div class="card-body">
+                            <form method="post" action="{% url 'bid_create' pk=task.pk %}">
+                                {% csrf_token %}
+                                {% include 'includes/form_fields.html' with form=bid_form %} 
+                                <button type="submit" class="btn btn-primary mt-3">Submit Bid</button>
+                            </form>
+                        </div>
+                    </div>
+                {% endif %}
+            {% endif %}
+        </div>
+
+        <div class="col-md-4">
+            <div class="card shadow mb-4">
+                <div class="card-header bg-secondary text-white">
+                    <h5>Task Assets / Attachments</h5>
+                </div>
+                <ul class="list-group list-group-flush">
+                    {% for asset in task.assets.all %}
+                        <li class="list-group-item">
+                            <i class="fas fa-paperclip"></i> 
+                            <a href="{{ asset.file.url }}" target="_blank">{{ asset.title }}</a>
+                        </li>
+                    {% empty %}
+                        <li class="list-group-item text-muted">No assets uploaded.</li>
+                    {% endfor %}
+                </ul>
+                
+                {% if is_owner %}
+                    <div class="card-footer">
+                        <h6>Upload Source File:</h6>
+                        <form method="post" action="{% url 'task_asset_upload' pk=task.pk %}" enctype="multipart/form-data">
+                            {% csrf_token %}
+                            {% for field in asset_form %}
+                                <div class="mb-2">
+                                    <label for="{{ field.id_for_label }}" class="form-label small">{{ field.label }}</label>
+                                    {{ field }}
+                                </div>
+                            {% endfor %}
+                            <button type="submit" class="btn btn-sm btn-secondary w-100 mt-2">Upload Asset</button>
+                        </form>
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="modal fade" id="paymentModal" tabindex="-1" aria-labelledby="paymentModalLabel" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header bg-success text-white">
+                <h5 class="modal-title" id="paymentModalLabel">Initiate M-Pesa Payment</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <form id="mpesa-pay-form" method="post" action="{% url 'mpesa_stk_push' task_pk=task.pk %}"> 
+                {% csrf_token %}
+                <div class="modal-body">
+                    <p>You are about to pay <strong>Ksh {{ task.budget|floatformat:2 }}</strong> to <strong>{{ task.awarded_to.username }}</strong>.</p>
+                    <div class="mb-3">
+                        <label for="id_phone_number" class="form-label">Your M-Pesa Phone Number</label>
+                        <input type="text" class="form-control" id="id_phone_number" name="phone_number" required placeholder="2547XXXXXXXX">
+                        <small class="text-muted">An STK Push prompt will be sent to this number.</small>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-success">Confirm & Pay</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}
