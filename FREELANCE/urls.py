@@ -24,4 +24,5 @@ urlpatterns = [
     path('dashboard/', include('dashboard.urls')),
     path('market/', include('market.urls')),
     path('payments/', include('payments.urls', namespace='payments')),
+    path('profiles/', include('profiles.urls', namespace='profiles')),
 ]

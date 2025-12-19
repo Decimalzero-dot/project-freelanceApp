@@ -1,19 +1,27 @@
 {% extends "base.html" %}
 {% block content %}
 
-<h3>Waiting for Payment Confirmation...</h3>
-<p>Please complete the STK push on your phone.</p>
+<div class="card p-4 text-center">
+    <h4>Waiting for M-Pesa confirmation</h4>
+    <p>Please complete the STK push payment on your phone.</p>
+
+    <div class="spinner-border text-primary mt-3"></div>
+</div>
 
 <script>
-    setInterval(() => {
-        fetch("{% url 'payments:check_status' transaction.checkout_request_id %}")
+function checkStatus() {
+    fetch("{% url 'payments:check_status' transaction.checkout_request_id %}")
         .then(res => res.json())
         .then(data => {
             if (data.redirect_url) {
                 window.location.href = data.redirect_url;
             }
-        });
-    }, 3000);
+        })
+        .catch(err => console.error(err));
+}
+
+// poll every 5 seconds
+setInterval(checkStatus, 5000);
 </script>
 
 {% endblock %}

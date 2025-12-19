@@ -34,4 +34,17 @@
 {% else %}
 <p>No payments yet.</p>
 {% endif %}
+
+{% if user.user_type == 'freelancer' %}
+<form method="post" action="{% url 'payments:withdraw' %}">
+    {% csrf_token %}
+    <input type="text" name="phone_number" class="form-control mb-2"
+           placeholder="Mpesa Phone (2547...)">
+    <input type="number" name="amount" class="form-control mb-2"
+           placeholder="Amount">
+    <button class="btn btn-success w-100">
+        Withdraw Earnings
+    </button>
+</form>
+{% endif %}
 {% endblock %}

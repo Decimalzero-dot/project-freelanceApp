@@ -1,0 +1,60 @@
+{% extends "base.html" %}
+
+{% block title %}My Awarded Tasks{% endblock %}
+
+{% block content %}
+<div class="container mt-5">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h2>🏆 Awarded Tasks</h2>
+            <p class="text-muted">Tasks you have won and are currently working on.</p>
+        </div>
+        <a href="{% url 'market:browse_tasks' %}" class="btn btn-outline-primary">Browse More Tasks</a>
+    </div>
+
+    {% if awarded_tasks %}
+        <div class="row">
+            {% for task in awarded_tasks %}
+                <div class="col-md-6 mb-4">
+                    <div class="card shadow-sm border-success h-100">
+                        <div class="card-header bg-success text-white d-flex justify-content-between">
+                            <span>Awarded on {{ task.updated_at|date:"M d, Y" }}</span>
+                            <span class="badge bg-light text-success">In Progress</span>
+                        </div>
+                        <div class="card-body">
+                            <h5 class="card-title">{{ task.title }}</h5>
+                            <p class="card-text text-truncate">{{ task.description }}</p>
+                            
+                            <div class="d-flex justify-content-between align-items-center mt-3">
+                                <div>
+                                    <small class="text-muted d-block">Budget</small>
+                                    <strong>Ksh {{ task.budget }}</strong>
+                                </div>
+                                <div>
+                                    <small class="text-muted d-block">Client</small>
+                                    <strong>{{ task.client.username }}</strong>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="card-footer bg-white border-top-0 d-grid gap-2">
+                            <a href="{% url 'market:task_detail' task.id %}" class="btn btn-outline-secondary">View Details</a>
+                            
+                            <form action="#" method="POST">
+                                {% csrf_token %}
+                                <button type="submit" class="btn btn-success w-100">Mark as Completed</button>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+            {% endfor %}
+        </div>
+    {% else %}
+        <div class="text-center py-5">
+            <div class="display-1 text-muted">📁</div>
+            <h4 class="mt-3">No tasks awarded yet</h4>
+            <p>Keep bidding on tasks to see them appear here!</p>
+            <a href="{% url 'market:browse_tasks' %}" class="btn btn-primary mt-2">Find Work</a>
+        </div>
+    {% endif %}
+</div>
+{% endblock %}

@@ -18,3 +18,4 @@ class MpesaTransactionAdmin(admin.ModelAdmin):
     # Prevent staff from editing the transaction records
     def has_change_permission(self, request, obj=None):
         return False
+

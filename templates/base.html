@@ -64,8 +64,10 @@
 <body>
 
 <!-- NAVBAR -->
+ 
 <nav class="navbar navbar-expand-lg navbar-dark">
-    <a class="navbar-brand" href="/">FreelanceFlow</a>
+    <div class="container">
+    <a class="navbar-brand" href="{%url 'core:home' %}">FreelanceFlow</a>
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse"
             data-bs-target="#mainNavbar">
@@ -76,10 +78,13 @@
 
         {% if user.is_authenticated %}
 
-        <ul class="navbar-nav me-auto mb-2 mb-lg-0">
+        <ul class="navbar-nav ms-auto mb-2 mb-lg-0">
 
             <!-- CLIENT NAV -->
-            {% if user.user_type == 'client' %}
+            {% if  user.is_authenticated and user.user_type == 'client' %}
+            <span class="text-danger">
+                DEBUG = {{ user.user_type }}
+            </span>
                 <li class="nav-item">
                     <a class="nav-link" href="{% url 'dashboard:client' %}">Dashboard</a>
                 </li>
@@ -93,8 +98,11 @@
                 </li>
 
                 <li class="nav-item">
-                    <a class="nav-link" href="#">Payments</a>
+                    <a class="nav-link" href="{% url 'payments:history' %}">Payments</a>
                 </li>
+                <!-- DEBUG -->
+
+
             {% endif %}
 
             <!-- FREELANCER NAV -->
@@ -102,6 +110,11 @@
                 <li class="nav-item">
                     <a class="nav-link" href="{% url 'dashboard:freelancer' %}">Dashboard</a>
                 </li>
+
+                {% if user.is_superuser %}
+    <a href="/admin/" class="nav-link">Admin Panel</a>
+{% endif %}
+
 
                 <li class="nav-item">
                     <a class="nav-link" href="{% url 'market:browse_tasks' %}">Task List</a>
@@ -112,20 +125,16 @@
                 </li>
                 
                 <li class="nav-item">
-    <a class="nav-link" href="{% url 'payments:payment_history' %}">
-        Payments
-    </a>
-</li>
+                     <a class="nav-link" href="{% url 'payments:payment_history' %}"> Payments</a>
+                </li>
                  
                 <li class="nav-item">
-    <a class="nav-link" href="{% url 'payments:payment_history' %}">
-        Earnings
-    </a>
-</li>
+                    <a class="nav-link" href="{% url 'payments:payment_history' %}">Earnings</a>
+                </li>
 
 
                 <li class="nav-item">
-                    <a class="nav-link" href="#">My Profile</a>
+                    <a class="nav-link" href="{% url 'profiles:freelancer_profile' %}">My Profile</a>
                 </li>
             {% endif %}
         </ul>
@@ -134,8 +143,8 @@
         <div class="d-flex align-items-center gap-3">
             <span class="text-light user-badge">
                 {{ user.username|upper }}
-            </span>
-            <a href="{% url 'accounts:logout' %}" class="btn btn-outline-light btn-sm">
+            </span> 
+            <a class="nav-link text-dander" href="{% url 'accounts:logout' %}" class="btn btn-outline-light btn-sm">
                 Logout
             </a>
         </div>

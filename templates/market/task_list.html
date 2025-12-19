@@ -1,29 +1,87 @@
 {% extends "base.html" %}
+
+{% block title %}Available Tasks{% endblock %}
+
 {% block content %}
+<div class="container py-5">
+    <div class="text-center mb-5">
+        <h2 class="fw-bold">🚀 Available Opportunities</h2>
+        <p class="text-muted">Find the perfect project and place your best bid.</p>
+    </div>
 
-<h2>Available Tasks</h2>
+    <div class="row mb-4">
+        <div class="col-md-6 mx-auto">
+            <div class="input-group shadow-sm">
+                <span class="input-group-text bg-white border-end-0"><i class="fas fa-search text-muted"></i></span>
+                <input type="text" class="form-control border-start-0" placeholder="Search for tasks (e.g. Logo Design, Python)...">
+            </div>
+        </div>
+    </div>
 
-<table class="table table-hover">
-    <tr>
-        <th>Title</th>
-        <th>Budget</th>
-        <th>Action</th>
-    </tr>
+    <div class="row g-4">
+        {% for task in tasks %}
+        <div class="col-lg-4 col-md-6">
+            <div class="card h-100 border-0 shadow-sm hover-shadow transition">
+                <div class="card-body p-4">
+                    <div class="d-flex justify-content-between align-items-start mb-3">
+                        <span class="badge bg-soft-primary text-primary rounded-pill px-3">New Task</span>
+                        <h5 class="fw-bold text-success mb-0">KES {{ task.budget|floatformat:0 }}</h5>
+                    </div>
+                    
+                    <h5 class="card-title fw-bold text-dark mb-2">{{ task.title }}</h5>
+                    <p class="card-text text-muted small mb-4">
+                        {{ task.description|default:"No description provided for this task."|truncatewords:20 }}
+                    </p>
 
-    {% for task in tasks %}
-    <tr>
-        <td>{{ task.title }}</td>
-        <td>KES {{ task.budget }}</td>
-        <td>
-            <form method="post" action="{% url 'market:bid' task.id %}">
-                {% csrf_token %}
-                <input type="number" name="amount" placeholder="Bid amount" class="form-control mb-1" required>
-                <textarea name="message" class="form-control mb-1" placeholder="Message"></textarea>
-                <button class="btn btn-sm btn-primary">Bid</button>
-            </form>
-        </td>
-    </tr>
-    {% endfor %}
-</table>
+                    <div class="bg-light p-3 rounded-3">
+                        <h6 class="small fw-bold mb-3 text-uppercase text-muted">Place Your Bid</h6>
+                        <form method="post" action="{% url 'market:bid' task.id %}">
+                            {% csrf_token %}
+                            <div class="mb-2">
+                                <div class="input-group input-group-sm">
+                                    <span class="input-group-text">KES</span>
+                                    <input type="number" name="amount" placeholder="Amount" 
+                                           class="form-control" required min="1">
+                                </div>
+                            </div>
+                            <div class="mb-3">
+                                <textarea name="message" class="form-control form-control-sm" 
+                                          rows="2" placeholder="Tell the client why you're a good fit..."></textarea>
+                            </div>
+                            <button type="submit" class="btn btn-primary btn-sm w-100 fw-bold">
+                                <i class="fas fa-paper-plane me-1"></i> Submit Bid
+                            </button>
+                        </form>
+                    </div>
+                </div>
+                
+                <div class="card-footer bg-white border-top-0 px-4 pb-4">
+                    <div class="d-flex align-items-center">
+                        <div class="bg-secondary text-white rounded-circle d-flex align-items-center justify-content-center me-2" 
+                             style="width: 24px; height: 24px; font-size: 0.7rem;">
+                            {{ task.client.username|first|upper }}
+                        </div>
+                        <small class="text-muted">Posted by <strong>{{ task.client.username }}</strong></small>
+                    </div>
+                </div>
+            </div>
+        </div>
+        {% empty %}
+        <div class="col-12 text-center py-5">
+            <i class="fas fa-briefcase fa-3x text-muted mb-3"></i>
+            <h4 class="text-muted">No tasks available right now.</h4>
+            <p>Check back later for new opportunities!</p>
+        </div>
+        {% endfor %}
+    </div>
+</div>
 
+<style>
+    .hover-shadow:hover {
+        transform: translateY(-5px);
+        box-shadow: 0 .5rem 1.5rem rgba(0,0,0,.1)!important;
+    }
+    .transition { transition: all 0.3s ease; }
+    .bg-soft-primary { background-color: #e7f1ff; }
+</style>
 {% endblock %}

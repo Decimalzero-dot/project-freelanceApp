@@ -19,5 +19,6 @@ urlpatterns = [
     path('failed/', views.payment_failed, name='payment_failed'),
     path('cancelled/', views.payment_cancelled, name='payment_cancelled'),
     path('history/', views.payment_history, name='payment_history'),
+    path('withdraw/', views.request_withdrawal, name='withdraw'),
 
 ]

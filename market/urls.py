@@ -12,5 +12,5 @@ urlpatterns = [
     path('tasks/', views.browse_tasks, name='browse_tasks'),
     path('tasks/<int:task_id>/bid/', views.place_bid, name='place_bid'),
     path('bids/<int:bid_id>/award/', views.award_freelancer, name='award_freelancer'),
-
+    
 ]

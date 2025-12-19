@@ -39,12 +39,14 @@ DEBUG = True
 ALLOWED_HOSTS = [
     "localhost",
     "127.0.0.1",
-    "chrissy-uncamphorated-ranee.ngrok-free.app/", 
+    "chrissy-uncamphorated-ranee.ngrok-free.dev", 
 ]
 
 CSRF_TRUSTED_ORIGINS = [
-    "https://chrissy-uncamphorated-ranee.ngrok-free.dev/",
+    "https://chrissy-uncamphorated-ranee.ngrok-free.dev",
 ]
+
+CALLBACK_URL_BASE = "https://chrissy-uncamphorated-ranee.ngrok-free.dev"
 
 # Application definition
 
@@ -64,6 +66,10 @@ INSTALLED_APPS = [
     'market',
     'widget_tweaks'
 ]
+
+LOGIN_REDIRECT_URL = '/dashboard/client/'
+LOGOUT_REDIRECT_URL = 'core:home'
+
 
 EMAIL_BACKEND = config('EMAIL_BACKEND', default='django.core.mail.backends.console.EmailBackend')
 EMAIL_HOST = config('EMAIL_HOST', default='localhost')

@@ -12,7 +12,7 @@ import json
 from django.core.mail import send_mail
 import os
 from dotenv import load_dotenv
-
+from .models import FreelancerPayout
 
 load_dotenv() 
 
@@ -35,12 +35,36 @@ class MpesaPassword:
 # Helper: fetches the access token
 def generate_access_token():
     auth_url = f'{BASE_URL}/oauth/v1/generate?grant_type=client_credentials'
-    response = requests.get(auth_url, auth=(CONSUMER_KEY, CONSUMER_SECRET))
+    response = requests.get(
+        auth_url,
+          auth=(CONSUMER_KEY, CONSUMER_SECRET),
+    timeout = 15
+    )
+    if response.status_code != 200:
+        raise Exception(f"Token error: {response.text}")
+
+    data = response.json()
+    token = data.get('access_token')
+
+    if not token:
+        raise Exception("No access token returned")
     return response.json().get('access_token')
+
+def format_phone(phone):
+    phone = phone.strip()
+
+    if phone.startswith('0'):
+        phone = '254' + phone[1:]
+    elif phone.startswith('+'):
+        phone = phone[1:]
+
+    return phone
+
 
 # STK Push Initiation View
 @csrf_exempt
 def stk_push(request, task_pk):
+   
     if request.method != 'POST':
         return JsonResponse({'error': 'Invalid request method'}, status=400)
 
@@ -54,18 +78,29 @@ def stk_push(request, task_pk):
         return JsonResponse({'error': 'Task not awarded'}, status=400)
 
     client_phone = request.POST.get('phone_number')
+    client_phone = format_phone(client_phone)
     amount = int(task.budget)
 
     # 1️⃣ Generate credentials
-    access_token = generate_access_token()
+    try:
+        access_token = generate_access_token()
+    except Exception as e:
+        return JsonResponse({
+            "error": "Failed to generate access token",
+            "details": str(e)
+        }, status=500)
+    
     timestamp = datetime.now().strftime('%Y%m%d%H%M%S')
     password = MpesaPassword.generate_security_credential(timestamp)
 
-    stk_url = f'{BASE_URL}/mpesa/stkpush/v1/processrequest'
     headers = {
         'Authorization': f'Bearer {access_token}',
         'Content-Type': 'application/json'
     }
+    
+    stk_url = f'{BASE_URL}/mpesa/stkpush/v1/processrequest'
+
+
 
     payload = {
         "BusinessShortCode": SHORTCODE,
@@ -82,15 +117,30 @@ def stk_push(request, task_pk):
     }
 
     # 2️⃣ Call Daraja FIRST
-    response = requests.post(stk_url, json=payload, headers=headers)
-    response_data = response.json()
-
-    checkout_request_id = response_data.get('CheckoutRequestID')
-    merchant_request_id = response_data.get('MerchantRequestID')
-
-    if not checkout_request_id:
+    try:
+        response = requests.post(stk_url,json=payload, headers=headers, timeout=15)
+    except requests.exceptions.RequestException as e:
         return JsonResponse({
-            'error': 'Failed to initiate STK Push',
+            "error": "Unable to connect to Safaricom",
+            "details": str(e)
+        },status=503)    
+    
+    print("STATUS:", response.status_code)
+    print("TEXT:", response.text)
+
+    try:
+        response_data = response.json()
+    except ValueError:
+        return JsonResponse({
+        "error": "NOn-JSON response from safaricom ",
+        "raw": response.text
+    }, status=500)
+
+
+    
+    if response_data.get('ResponseCode') != '0':
+        return JsonResponse({
+            'error': 'STK Push rejected',
             'details': response_data
         }, status=400)
 
@@ -100,73 +150,66 @@ def stk_push(request, task_pk):
         phone_number=client_phone,
         amount=amount,
         status='PENDING',
-        checkout_request_id=checkout_request_id,
-        merchant_request_id=merchant_request_id,
-        description=response_data.get('ResponseDescription', 'STK Push Sent')
+        checkout_request_id=response_data['CheckoutRequestID'],
+        merchant_request_id=response_data['MerchantRequestID'],
+        description=response_data.get('ResponseDescription')
     )
 
     return redirect(
         'payments:waiting_page',
-        checkout_request_id=checkout_request_id
+        checkout_request_id=transaction.checkout_request_id
     )
 
 # Callback URL View (Asynchronous)
+
 @csrf_exempt
 def callback(request):
-    if request.method == 'POST':
-        try:
-            data = json.loads(request.body)
-            stk_callback = data.get('Body', {}).get('stkCallback', {})
-            result_code = stk_callback.get('ResultCode')
-            
-            checkout_request_id = stk_callback.get('CheckoutRequestID')
-            
-            if checkout_request_id:
-                transaction = MpesaTransaction.objects.filter(checkout_request_id=checkout_request_id).first()
-                
-                if transaction and transaction.task:
-                    if result_code == 0: # Success
-                        # Extract data
-                        callback_metadata = stk_callback.get('CallbackMetadata', {}).get('Item', [])
-                        receipt_number = next((item.get('Value') for item in callback_metadata if item.get('Name') == 'MpesaReceiptNumber'), None)
-                        transaction_date_str = next((item.get('Value') for item in callback_metadata if item.get('Name') == 'TransactionDate'), None)
-                        transaction_date = datetime.strptime(str(transaction_date_str), '%Y%m%d%H%M%S') if transaction_date_str else None
+    try:
+        data = json.loads(request.body.decode('utf-8'))
+        stk_callback = data['Body']['stkCallback']
 
-                        # Update MpesaTransaction
-                        transaction.mpesa_receipt_number = receipt_number
-                        transaction.transaction_date = transaction_date
-                        transaction.status = "SUCCESS"
-                        transaction.description = "Payment Successful"
-                        transaction.save()
-                        
-                        # CRUCIAL: Update the Task status
-                        task = transaction.task
-                        task.status = 'PAID'
-                        task.mpesa_receipt_number = receipt_number
-                        task.save()
+        checkout_id = stk_callback['CheckoutRequestID']
+        result_code = stk_callback['ResultCode']
 
-                    elif result_code == 1032: # Cancelled
-                        transaction.status = "CANCELLED"
-                        transaction.description = "Transaction Cancelled by User"
-                        transaction.save()
-                    else: # Other failures
-                        transaction.status = "FAILED"
-                        transaction.description = stk_callback.get('ResultDesc', 'Payment Failed')
-                        transaction.save()
-            
-            # M-Pesa expects a 200 OK response with a specific payload
-            return JsonResponse({"ResultCode": 0, "ResultDesc": "Callback received and processed"}, status=200)
+        transaction = MpesaTransaction.objects.filter(
+            checkout_request_id=checkout_id
+        ).first()
 
-        except Exception as e:
-            # Always return 200 to M-Pesa, but log error internally
-            print(f"Error processing callback: {e}")
-            return JsonResponse({"ResultCode": 1, "ResultDesc": "Internal error processing callback"}, status=200)
+        if not transaction:
+            return JsonResponse({"ResultCode": 0, "ResultDesc": "Transaction not found"})
 
-    return JsonResponse({"error": "Invalid request method"}, status=400)
+        if result_code == 0:
+            items = stk_callback['CallbackMetadata']['Item']
+            receipt = next(i['Value'] for i in items if i['Name'] == 'MpesaReceiptNumber')
+            date = next(i['Value'] for i in items if i['Name'] == 'TransactionDate')
 
+            transaction.status = 'SUCCESS'
+            transaction.mpesa_receipt_number = receipt
+            transaction.transaction_date = datetime.strptime(str(date), '%Y%m%d%H%M%S')
+            transaction.save()
+
+            task = transaction.task
+            task.status = 'PAID'
+            task.save()
+
+        elif result_code == 1032:
+            transaction.status = 'CANCELLED'
+            transaction.save()
+        else:
+            transaction.status = 'FAILED'
+            transaction.save()
+
+        return JsonResponse({"ResultCode": 0, "ResultDesc": "OK"})
+
+    except Exception as e:
+        print("❌ CALLBACK ERROR:", e)
+        return JsonResponse({"ResultCode": 0, "ResultDesc": "Error"})
+
+   
 # Utility Views for Status Check and Redirection
 def waiting_page(request, checkout_request_id):
     transaction = get_object_or_404(MpesaTransaction, checkout_request_id=checkout_request_id)
+    
     return render(request, 'payments/waiting.html',{'transaction': transaction})
 
 def check_status(request, checkout_request_id):
@@ -191,6 +234,8 @@ def payment_failed(request):
     return render(request,"payments/payment_failed.html")
 
 def payment_cancelled(request):
+    if request.user.is_authenticated and request.user.user_type == 'client':
+        return redirect('market:client_task')
     return render(request,"payments/payment_cancelled.html")
 
 
@@ -216,3 +261,29 @@ def payment_history(request):
     return render(request, 'payments/payment_history.html', {
         'transactions': transactions
     })
+
+
+@login_required
+def request_withdrawal(request):
+    if request.user.user_type != 'freelancer':
+        return HttpResponse("Unauthorized", status=403)
+
+    if request.method == 'POST':
+        phone = request.POST.get('phone_number')
+        amount = request.POST.get('amount')
+
+        payout = FreelancerPayout.objects.create(
+            freelancer=request.user,
+            phone_number=phone,
+            amount=amount,
+            status='PENDING'
+        )
+
+        # 🔔 STUB: Simulate successful B2C
+        payout.status = 'PAID'
+        payout.reference = f"B2C-{payout.id}"
+        payout.save()
+
+        return redirect('payments:payment_history')
+
+    return render(request, 'payments/request_withdrawal.html')

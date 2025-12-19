@@ -1,29 +1,90 @@
 {% extends "base.html" %}
+
+{% block title %}Available Tasks{% endblock %}
+
 {% block content %}
+<div class="container py-5">
+    <div class="text-center mb-5">
+        <h2 class="fw-bold text-dark"> Find Your Next Project</h2>
+        <p class="text-muted">Browse open tasks and submit your best proposal.</p>
+    </div>
 
-<h2>Available Tasks</h2>
+    <div class="row g-4">
+        {% for task in tasks %}
+        <div class="col-lg-4 col-md-6">
+            <div class="card h-100 border-0 shadow-sm task-card transition">
+                <div class="card-body p-4">
+                    <div class="d-flex justify-content-between align-items-center mb-3">
+                        <span class="badge bg-primary-soft text-primary rounded-pill">Open Project</span>
+                        <h5 class="text-success fw-bold mb-0">KES {{ task.budget }}</h5>
+                    </div>
 
-<table class="table table-hover">
-    <tr>
-        <th>Title</th>
-        <th>Budget</th>
-        <th>Action</th>
-    </tr>
+                    <h5 class="card-title fw-bold text-dark">{{ task.title }}</h5>
+                    <p class="card-text text-muted small mb-4">
+                        {{ task.description|truncatewords:20 }}
+                    </p>
 
-    {% for task in tasks %}
-    <tr>
-        <td>{{ task.title }}</td>
-        <td>KES {{ task.budget }}</td>
-        <td>
-            <form method="post" action="{% url 'market:place_bid' task.id %}">
-                {% csrf_token %}
-                <input type="number" name="amount" placeholder="Bid amount" class="form-control mb-1" required>
-                <textarea name="message" class="form-control mb-1" placeholder="Message"></textarea>
-                <button class="btn btn-sm btn-primary">Bid</button>
-            </form>
-        </td>
-    </tr>
-    {% endfor %}
-</table>
+                    <hr class="text-muted opacity-25">
 
+                    <form method="post" action="{% url 'market:place_bid' task.id %}">
+                        {% csrf_token %}
+                        <div class="mb-2">
+                            <label class="form-label small fw-bold text-muted">Your Bid Amount</label>
+                            <div class="input-group input-group-sm">
+                                <span class="input-group-text bg-white">KES</span>
+                                <input type="number" name="amount" class="form-control" placeholder="0.00" required>
+                            </div>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label small fw-bold text-muted">Proposal Message</label>
+                            <textarea name="message" class="form-control form-control-sm" rows="2" placeholder="Describe your experience..."></textarea>
+                        </div>
+                        <button type="submit" class="btn btn-primary btn-sm w-100 fw-bold rounded-pill">
+                            Submit Proposal
+                        </button>
+                    </form>
+                </div>
+                
+                <div class="card-footer bg-light border-0 py-3 px-4">
+                    <div class="d-flex align-items-center">
+                        <div class="bg-secondary text-white rounded-circle me-2 d-flex align-items-center justify-content-center" style="width: 25px; height: 25px; font-size: 0.7rem;">
+                            {{ task.client.username|first|upper }}
+                        </div>
+                        <small class="text-muted">Posted by <span class="fw-bold">{{ task.client.username }}</span></small>
+                    </div>
+                </div>
+            </div>
+        </div>
+        {% empty %}
+        <div class="col-12 text-center py-5">
+            <div class="display-1 text-muted opacity-25 mb-3"><i class="fas fa-briefcase"></i></div>
+            <h4 class="text-muted">No tasks available right now.</h4>
+            <p>Check back later or refresh the page.</p>
+        </div>
+        {% endfor %}
+    </div>
+</div>
+
+<style>
+    /* Soft Primary Badge */
+    .bg-primary-soft {
+        background-color: rgba(13, 110, 253, 0.1);
+    }
+    
+    /* Card Hover Animation */
+    .task-card:hover {
+        transform: translateY(-5px);
+        box-shadow: 0 10px 20px rgba(0,0,0,0.08) !important;
+    }
+    
+    .transition {
+        transition: all 0.3s ease-in-out;
+    }
+
+    /* Form styling for focus */
+    .form-control:focus {
+        border-color: #0d6efd;
+        box-shadow: none;
+    }
+</style>
 {% endblock %}

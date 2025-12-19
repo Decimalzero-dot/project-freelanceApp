@@ -1,18 +1,22 @@
-{% extends "base.html" %} 
+{% extends "base.html" %}
+
 {% block title %}Manage Posted Tasks{% endblock %}
 
 {% block content %}
-<div class="container mt-4">
-    <div class="d-flex justify-content-between align-items-center mb-4">
-        <h2>Manage Your Posted Tasks</h2>
-        <a href="{% url 'market:create_task' %}" class="btn btn-primary">
-            <i class="fas fa-plus"></i> Post New Task
+<div class="container py-5">
+    <div class="d-flex justify-content-between align-items-center mb-5">
+        <div>
+            <h2 class="fw-bold text-dark">📋 Manage Your Projects</h2>
+            <p class="text-muted mb-0">Track your tasks, review bids, and manage payments.</p>
+        </div>
+        <a href="{% url 'market:create_task' %}" class="btn btn-primary btn-lg shadow-sm">
+            <i class="fas fa-plus-circle me-2"></i>Post New Task
         </a>
     </div>
-    
+
     {% if messages %}
         {% for message in messages %}
-            <div class="alert alert-{{ message.tags }} alert-dismissible fade show" role="alert">
+            <div class="alert alert-{{ message.tags }} alert-dismissible fade show shadow-sm" role="alert">
                 {{ message }}
                 <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
             </div>
@@ -20,72 +24,124 @@
     {% endif %}
 
     {% if not tasks %}
-        <div class="alert alert-info">You have no tasks posted yet. Get started by posting one!</div>
+        <div class="card border-0 shadow-sm p-5 text-center bg-light">
+            <div class="card-body">
+                <i class="fas fa-clipboard-list fa-3x text-muted mb-3"></i>
+                <h4 class="text-muted">You haven't posted any tasks yet.</h4>
+                <p>Start hiring top talent by posting your first project today!</p>
+                <a href="{% url 'market:create_task' %}" class="btn btn-primary">Post a Task Now</a>
+            </div>
+        </div>
     {% endif %}
 
     {% for task in tasks %}
-    <div class="card mb-4 shadow-sm">
-        <div class="card-header bg-light d-flex justify-content-between align-items-center">
-            <div>
-                <h4 class="mb-0 text-primary">{{ task.title }}</h4>
-                <p class="mb-0 small text-muted">Posted: {{ task.created_at|date:"M d, Y" }} | Budget: **Ksh {{ task.budget|floatformat:2 }}**</p>
+    <div class="card mb-4 border-0 shadow-sm overflow-hidden">
+        <div class="card-header bg-white py-3 border-bottom-0">
+            <div class="row align-items-center">
+                <div class="col-md-8">
+                    <h4 class="fw-bold text-primary mb-1">{{ task.title }}</h4>
+                    <div class="d-flex gap-3 small text-muted">
+                        <span><i class="far fa-calendar-alt me-1"></i> {{ task.created_at|date:"M d, Y" }}</span>
+                        <span><i class="fas fa-wallet me-1"></i> **Ksh {{ task.budget|floatformat:2 }}**</span>
+                    </div>
+                </div>
+                <div class="col-md-4 text-md-end mt-2 mt-md-0">
+                    <span class="badge rounded-pill px-3 py-2 text-uppercase 
+                        {% if task.status == 'OPEN' %}bg-info text-dark{% elif task.status == 'AWARDED' %}bg-warning text-dark{% else %}bg-success{% endif %}">
+                        {{ task.status }}
+                    </span>
+                </div>
             </div>
-            <span class="badge bg-{{ task.status|lower|yesno:'success,warning' }} text-uppercase">{{ task.status }}</span>
         </div>
 
-        <div class="card-body">
-            
+        <div class="card-body px-4 pb-4">
             {% if task.status == 'OPEN' %}
-                <h5 class="card-title mb-3">Bids Received ({{ task.bids.count }})</h5>
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <h6 class="fw-bold text-uppercase text-muted small mb-0">Bids Received ({{ task.bids.count }})</h6>
+                </div>
                 
-                <ul class="list-group list-group-flush mb-3">
+                <div class="list-group rounded-3">
                     {% for bid in task.bids.all %}
-                        <li class="list-group-item d-flex justify-content-between align-items-center">
-                            <div>
-                                **{{ bid.freelancer.username }}** — Bid: **Ksh {{ bid.amount|floatformat:2 }}**
-                                <p class="mb-0 small text-muted mt-1">{{ bid.message|linebreaksbr }}</p>
+                        <div class="list-group-item list-group-item-action p-3">
+                            <div class="row align-items-center">
+                                <div class="col-md-8">
+                                    <div class="d-flex align-items-center mb-1">
+                                        <div class="bg-secondary text-white rounded-circle d-flex align-items-center justify-content-center me-2" style="width: 30px; height: 30px; font-size: 0.8rem;">
+                                            {{ bid.freelancer.username|first|upper }}
+                                        </div>
+                                        <span class="fw-bold">{{ bid.freelancer.username }}</span>
+                                        <span class="mx-2 text-muted">|</span>
+                                        <span class="text-success fw-bold">Ksh {{ bid.amount|floatformat:2 }}</span>
+                                    </div>
+                                    <p class="mb-0 small text-muted">{{ bid.message|linebreaksbr }}</p>
+                                </div>
+                                <div class="col-md-4 text-md-end mt-2 mt-md-0">
+                                    <form method="post" action="{% url 'market:award_freelancer' bid.id %}">
+                                        {% csrf_token %}
+                                        <button type="submit" class="btn btn-sm btn-outline-success px-3 rounded-pill">
+                                            <i class="fas fa-check me-1"></i> Award Project
+                                        </button>
+                                    </form>
+                                </div>
                             </div>
-                            <form method="post" action="{% url 'market:award_freelancer' bid.id %}">
-                                {% csrf_token %}
-                                <button type="submit" class="btn btn-sm btn-success">
-                                    <i class="fas fa-trophy"></i> Award Task
-                                </button>
-                            </form>
-                        </li>
+                        </div>
                     {% empty %}
-                        <li class="list-group-item text-muted">No bids have been submitted for this task yet.</li>
+                        <div class="text-center py-4 bg-light rounded-3">
+                            <p class="text-muted mb-0 small">Waiting for freelancers to bid...</p>
+                        </div>
                     {% endfor %}
-                </ul>
+                </div>
 
             {% elif task.status == 'AWARDED' %}
-                
-                <div class="alert alert-warning">
-                    <h5 class="alert-heading">Awarded to: **{{ task.freelancer.username }}**</h5>
-                    <p>Contact your freelancer to proceed. Payment is due upon completion.</p>
-
-                    <form method="post" action="#"> 
-                        {% csrf_token %}
-                        <div class="input-group mt-3">
-                            <input type="text" name="phone_number" class="form-control" placeholder="2547XXXXXXXX" required disabled>
-                            <button type="submit" class="btn btn-warning" disabled>
-                                Pay Freelancer (WIP)
-                            </button>
+                <div class="p-4 rounded-3 border border-warning bg-light bg-opacity-10">
+                    <div class="row align-items-center">
+                        <div class="col-md-7">
+                            <h5 class="fw-bold text-dark"><i class="fas fa-user-check text-warning me-2"></i>Project Awarded</h5>
+                            <p class="text-muted small">The project is in progress with **{{ task.freelancer.username }}**. Once complete, use the form below to release the payment.</p>
                         </div>
-                        <small class="text-danger">The payments module is not yet active.</small>
-                    </form>
+                        <div class="col-md-5">
+                            <form method="post" action="{% url 'payments:mpesa_stk_push' task.id %}">
+                                {% csrf_token %}
+                                <div class="input-group">
+                                    <input type="text" name="phone_number" class="form-control" placeholder="2547XXXXXXXX" required>
+                                    <button type="submit" class="btn btn-warning fw-bold">
+                                        Pay via M-Pesa
+                                    </button>
+                                </div>
+                                <small class="text-muted d-block mt-1 text-center">Enter M-Pesa phone number</small>
+                            </form>
+                        </div>
+                    </div>
                 </div>
                 
             {% elif task.status == 'COMPLETED' %}
-                <div class="alert alert-success">
-                    Task is marked as complete. Please process the final payment.
+                <div class="alert alert-success border-0 shadow-sm d-flex align-items-center" role="alert">
+                    <i class="fas fa-check-circle fa-2x me-3"></i>
+                    <div>
+                        <h6 class="alert-heading mb-0 fw-bold">Task Completed Successfully!</h6>
+                        <small>The freelancer has finished the work and payment has been processed.</small>
+                    </div>
                 </div>
             {% endif %}
             
-            <a href="{% url 'market:edit_task' task.pk %}" class="btn btn-sm btn-outline-secondary mt-3">Edit Details</a>
-            <a href="{% url 'market:delete_task' task.pk %}" class="btn btn-sm btn-outline-danger mt-3">Delete Task</a>
-            
+            <div class="mt-4 pt-3 border-top d-flex justify-content-end gap-2">
+                <a href="{% url 'market:edit_task' task.pk %}" class="btn btn-sm btn-link text-decoration-none text-muted">
+                    <i class="fas fa-edit me-1"></i> Edit Task
+                </a>
+                <a href="{% url 'market:delete_task' task.pk %}" class="btn btn-sm btn-link text-decoration-none text-danger">
+                    <i class="fas fa-trash-alt me-1"></i> Delete Task
+                </a>
+            </div>
         </div>
     </div>
     {% endfor %}
 </div>
+
+<style>
+    .btn-link:hover { color: #0d6efd !important; }
+    .list-group-item:hover { background-color: #f8f9fa; }
+    .bg-info { background-color: #e1f5fe !important; }
+    .bg-warning { background-color: #fff3e0 !important; }
+    .bg-success { background-color: #e8f5e9 !important; }
+</style>
 {% endblock %}

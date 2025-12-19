@@ -35,25 +35,25 @@
 
             <div class="mb-3">
                 <label for="{{ form.title.id_for_label }}" class="form-label">{{ form.title.label }}</label>
-                {{ form.title|attr:"class:form-control" }}
+                {{ form.title }}
                 {% if form.title.errors %}<div class="text-danger small">{{ form.title.errors }}</div>{% endif %}
             </div>
 
             <div class="mb-3">
                 <label for="{{ form.description.id_for_label }}" class="form-label">{{ form.description.label }}</label>
-                {{ form.description|attr:"class:form-control" }}
+                {{ form.description }}
                 {% if form.description.errors %}<div class="text-danger small">{{ form.description.errors }}</div>{% endif %}
             </div>
 
             <div class="mb-3">
                 <label for="{{ form.budget.id_for_label }}" class="form-label">{{ form.budget.label }} (Ksh)</label>
-                {{ form.budget|attr:"class:form-control" }}
+                {{ form.budget }}
                 {% if form.budget.errors %}<div class="text-danger small">{{ form.budget.errors }}</div>{% endif %}
             </div>
             
             <div class="mb-3">
                 <label for="{{ form.skills.id_for_label }}" class="form-label">{{ form.skills.label }}</label>
-                {{ form.skills|attr:"class:form-control" }}
+                {{ form.skills }}
                 <small class="form-text text-muted">Comma-separated list (e.g., Python, Django, PostgreSQL)</small>
                 {% if form.skills.errors %}<div class="text-danger small">{{ form.skills.errors }}</div>{% endif %}
             </div>

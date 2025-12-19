@@ -78,3 +78,4 @@ def award_freelancer(request, bid_id):
     task.save()
 
     return redirect('dashboard:client')
+
